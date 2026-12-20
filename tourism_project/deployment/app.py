@@ -23,9 +23,19 @@ def load_model():
     return joblib.load(MODEL_PATH)
 
 try:
+    st.write("Checking model path:", MODEL_PATH)
+
+    if not os.path.exists(MODEL_PATH):
+        st.error("Model file is missing!")
+        st.write("Files in deployment folder:", os.listdir(os.path.dirname(__file__)))
+        st.stop()
+
     model = load_model()
+    st.success("Model loaded successfully!")
+
 except Exception as e:
-    st.error("Model file not found. Please train the model first.")
+    st.error("Model loading failed. Actual error:")
+    st.exception(e)
     st.stop()
 
 st.subheader("Enter Customer Details")
