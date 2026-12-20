@@ -1,0 +1,83 @@
+name: Tourism Package Prediction MLOps Pipeline
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  register-dataset:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Validate and register dataset
+        run: python tourism_project/scripts/register_data.py
+      - name: Upload registered dataset
+        uses: actions/upload-artifact@v4
+        with:
+          name: registered-data
+          path: tourism_project/data/tourism.csv
+
+  data-preparation:
+    needs: register-dataset
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Prepare data and split
+        run: python tourism_project/scripts/data_preparation.py
+      - name: Upload train and test data
+        uses: actions/upload-artifact@v4
+        with:
+          name: data-splits
+          path: |
+            Xtrain.csv
+            Xtest.csv
+            ytrain.csv
+            ytest.csv
+
+  model-training:
+    needs: data-preparation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Download train and test data
+        uses: actions/download-artifact@v4
+        with:
+          name: data-splits
+      - name: Train, tune, evaluate and save model
+        run: python tourism_project/scripts/train_model.py
+      - name: Upload MLflow experiment tracking
+        uses: actions/upload-artifact@v4
+        with:
+          name: mlflow-experiment-logs
+          path: mlruns/
+          if-no-files-found: warn
+      - name: Commit trained model to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tourism_project/deployment/best_model.pkl tourism_project/deployment/model_metadata.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update trained tourism prediction model [skip ci]"
+            git push origin HEAD:main
+          else
+            echo "No model changes to commit."
+          fi
