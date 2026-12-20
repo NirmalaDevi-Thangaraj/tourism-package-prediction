@@ -43,7 +43,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: pip install pandas scikit-learn joblib
+        run: pip install -r requirements.txt
 
       - name: Prepare dataset
         run: python tourism_project/scripts/data_preparation.py
@@ -72,7 +72,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: pip install pandas numpy scikit-learn joblib
+        run: pip install -r requirements.txt
 
       - name: Download prepared data
         uses: actions/download-artifact@v4
